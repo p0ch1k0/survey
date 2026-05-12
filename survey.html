@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>イベント参加アンケート</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 30px 16px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+
+    .card-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .card-header h1 {
+      font-size: 24px;
+      color: #2d3748;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card-header p {
+      color: #718096;
+      font-size: 14px;
+    }
+
+    .step {
+      margin-bottom: 28px;
+    }
+
+    .step-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-label span {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2d3748;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: #667eea;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .radio-option {
+      flex: 1;
+      min-width: 100px;
+    }
+
+    .radio-option input[type="radio"] {
+      display: none;
+    }
+
+    .radio-option label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #718096;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .radio-option input[type="radio"]:checked + label {
+      border-color: #667eea;
+      background: linear-gradient(135deg, #667eea15, #764ba215);
+      color: #5a67d8;
+    }
+
+    .radio-option label:hover {
+      border-color: #a0aec0;
+      color: #4a5568;
+    }
+
+    .yn-yes label { }
+    .yn-yes input:checked + label {
+      border-color: #48bb78 !important;
+      background: #f0fff4 !important;
+      color: #276749 !important;
+    }
+    .yn-no input:checked + label {
+      border-color: #fc8181 !important;
+      background: #fff5f5 !important;
+      color: #c53030 !important;
+    }
+
+    /* Calendar */
+    .calendar-wrapper {
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #f7fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .cal-nav button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 16px;
+      color: #4a5568;
+      transition: background 0.2s;
+    }
+
+    .cal-nav button:hover { background: #e2e8f0; }
+
+    .cal-title {
+      font-weight: 700;
+      color: #2d3748;
+      font-size: 15px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+
+    .cal-day-header {
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #718096;
+      background: #f7fafc;
+    }
+
+    .cal-day-header.sun { color: #e53e3e; }
+    .cal-day-header.sat { color: #3182ce; }
+
+    .cal-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 8px;
+      margin: 2px;
+      transition: all 0.15s;
+      color: #2d3748;
+      font-weight: 500;
+      user-select: none;
+    }
+
+    .cal-cell:hover:not(.empty):not(.past) {
+      background: #edf2f7;
+    }
+
+    .cal-cell.sun { color: #e53e3e; }
+    .cal-cell.sat { color: #3182ce; }
+
+    .cal-cell.past {
+      color: #cbd5e0;
+      cursor: default;
+    }
+
+    .cal-cell.empty {
+      cursor: default;
+    }
+
+    .cal-cell.selected {
+      background: linear-gradient(135deg, #667eea, #764ba2) !important;
+      color: #fff !important;
+      font-weight: 700;
+    }
+
+    .cal-cell.today:not(.selected) {
+      background: #ebf4ff;
+      color: #3182ce;
+      font-weight: 700;
+    }
+
+    .selected-dates {
+      margin-top: 10px;
+      min-height: 24px;
+      font-size: 13px;
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    .selected-dates span {
+      display: inline-block;
+      background: #ebf4ff;
+      border-radius: 20px;
+      padding: 3px 10px;
+      margin: 2px;
+      font-size: 12px;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 28px 0;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .submit-btn:hover { opacity: 0.9; }
+    .submit-btn:active { transform: scale(0.98); }
+
+    .notice {
+      background: #fffbeb;
+      border: 1px solid #f6e05e;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      font-size: 13px;
+      color: #744210;
+      line-height: 1.6;
+    }
+
+    .notice strong { display: block; margin-bottom: 4px; }
+
+    /* Thank you screen */
+    .thankyou {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .thankyou .emoji { font-size: 56px; margin-bottom: 16px; }
+    .thankyou h2 { font-size: 22px; color: #2d3748; margin-bottom: 8px; }
+    .thankyou p { color: #718096; font-size: 15px; }
+
+    @media (max-width: 480px) {
+      .card { padding: 24px 18px; }
+      .radio-group { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+
+
+    <div class="card-header">
+      <h1>🎉 イベント参加アンケート</h1>
+      <p>ご都合のよい日程を教えてください</p>
+    </div>
+
+    <!-- ===== フォーム ===== -->
+    <form id="surveyForm">
+
+      <!-- 1. 名前 -->
+      <div class="step">
+        <div class="step-label">
+          <div class="step-num">1</div>
+          <span>お名前</span>
+        </div>
+        <input class="text-input" type="text" name="name" placeholder="例：山田 太郎" required>
+      </div>
+
+      <!-- 2. 参加Y/N -->
+      <div class="step">
+        <div class="step-label">
+          <div class="step-num">2</div>
+          <span>イベントに参加しますか？</span>
+        </div>
+        <div class="radio-group">
+          <div class="radio-option yn-yes">
+            <input type="radio" id="yes" name="attend" value="参加する" required>
+            <label for="yes">✅ 参加する</label>
+          </div>
+          <div class="radio-option yn-no">
+            <input type="radio" id="no" name="attend" value="参加しない">
+            <label for="no">❌ 参加しない</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 平日/土日 -->
+      <div class="step">
+        <div class="step-label">
+          <div class="step-num">3</div>
+          <span>参加しやすいのは？</span>
+        </div>
+        <div class="radio-group">
+          <div class="radio-option">
+            <input type="radio" id="weekday" name="daytype" value="平日" required>
+            <label for="weekday">📅 平日</label>
+          </div>
+          <div class="radio-option">
+            <input type="radio" id="weekend" name="daytype" value="土日">
+            <label for="weekend">🏖️ 土日</label>
+          </div>
+          <div class="radio-option">
+            <input type="radio" id="any" name="daytype" value="いつでも">
+            <label for="any">🙆 いつでも</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. カレンダー -->
+      <div class="step">
+        <div class="step-label">
+          <div class="step-num">4</div>
+          <span>参加できる日をタップ（複数OK）</span>
+        </div>
+
+        <div class="calendar-wrapper">
+          <div class="cal-nav">
+            <button type="button" id="prevMonth">&#8249;</button>
+            <div class="cal-title" id="calTitle"></div>
+            <button type="button" id="nextMonth">&#8250;</button>
+          </div>
+          <div class="cal-grid" id="calGrid">
+            <div class="cal-day-header sun">日</div>
+            <div class="cal-day-header">月</div>
+            <div class="cal-day-header">火</div>
+            <div class="cal-day-header">水</div>
+            <div class="cal-day-header">木</div>
+            <div class="cal-day-header">金</div>
+            <div class="cal-day-header sat">土</div>
+          </div>
+        </div>
+
+        <div class="selected-dates" id="selectedDisplay">
+          <span style="color:#a0aec0; background:none; padding:0;">日程未選択</span>
+        </div>
+        <input type="hidden" name="available_dates" id="availableDates">
+      </div>
+
+      <div class="divider"></div>
+      <button type="submit" class="submit-btn">回答を送信する →</button>
+    </form>
+
+    <!-- サンクス画面 -->
+    <div class="thankyou" id="thankyou">
+      <div class="emoji">🎊</div>
+      <h2>回答ありがとうございます！</h2>
+      <p>ご都合を確認の上、後ほどご連絡します。</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ===== カレンダー =====
+  const today = new Date();
+  let currentYear = today.getFullYear();
+  let currentMonth = today.getMonth();
+  let selectedDates = new Set();
+
+  function renderCalendar() {
+    const title = document.getElementById('calTitle');
+    const grid = document.getElementById('calGrid');
+
+    title.textContent = `${currentYear}年 ${currentMonth + 1}月`;
+
+    // 日ヘッダー以外の日付セルを削除
+    const cells = grid.querySelectorAll('.cal-cell');
+    cells.forEach(c => c.remove());
+
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    // 空白セル
+    for (let i = 0; i < firstDay; i++) {
+      const blank = document.createElement('div');
+      blank.className = 'cal-cell empty';
+      grid.appendChild(blank);
+    }
+
+    // 日付セル
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cell = document.createElement('div');
+      const dateObj = new Date(currentYear, currentMonth, d);
+      const dow = dateObj.getDay();
+      const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+
+      cell.className = 'cal-cell';
+      cell.textContent = d;
+
+      if (dow === 0) cell.classList.add('sun');
+      if (dow === 6) cell.classList.add('sat');
+
+      const isPast = dateObj < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      if (isPast) {
+        cell.classList.add('past');
+      } else {
+        const isToday = d === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear();
+        if (isToday) cell.classList.add('today');
+        if (selectedDates.has(dateStr)) cell.classList.add('selected');
+
+        cell.addEventListener('click', () => toggleDate(dateStr, cell));
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+
+  function toggleDate(dateStr, cell) {
+    if (selectedDates.has(dateStr)) {
+      selectedDates.delete(dateStr);
+      cell.classList.remove('selected');
+    } else {
+      selectedDates.add(dateStr);
+      cell.classList.add('selected');
+    }
+    updateSelectedDisplay();
+  }
+
+  function updateSelectedDisplay() {
+    const display = document.getElementById('selectedDisplay');
+    const hidden = document.getElementById('availableDates');
+
+    const sorted = [...selectedDates].sort();
+    hidden.value = sorted.join(', ');
+
+    if (sorted.length === 0) {
+      display.innerHTML = '<span style="color:#a0aec0; background:none; padding:0;">日程未選択</span>';
+    } else {
+      display.innerHTML = sorted.map(d => {
+        const [y, m, day] = d.split('-');
+        return `<span>${m}/${day}</span>`;
+      }).join('');
+    }
+  }
+
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    currentMonth--;
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    renderCalendar();
+  });
+
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    currentMonth++;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    renderCalendar();
+  });
+
+  renderCalendar();
+
+  // ===== JsonBin 設定 =====
+  const BIN_ID = '6a02d092ADC21f119a899d90';
+  const API_KEY = '$2a$10$9VRQp8sVErjrAkbz1TU7Ae6a9MT/Xpv8f.wbHZ9yHWcwb/7m25R5a';
+  const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+  async function getResponses() {
+    const res = await fetch(BIN_URL, {
+      headers: { 'X-Master-Key': API_KEY }
+    });
+    const json = await res.json();
+    return json.record.responses || [];
+  }
+
+  async function saveResponses(responses) {
+    await fetch(BIN_URL, {
+      method: 'PUT',
+      headers: {
+        'X-Master-Key': API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ responses })
+    });
+  }
+
+  // ===== フォーム送信 =====
+  const form = document.getElementById('surveyForm');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('.submit-btn');
+    btn.textContent = '送信中...';
+    btn.disabled = true;
+
+    const newEntry = {
+      name: form.name.value,
+      attend: form.querySelector('[name="attend"]:checked')?.value || '',
+      daytype: form.querySelector('[name="daytype"]:checked')?.value || '',
+      available_dates: document.getElementById('availableDates').value,
+      submitted_at: new Date().toLocaleString('ja-JP')
+    };
+
+    try {
+      const responses = await getResponses();
+      responses.push(newEntry);
+      await saveResponses(responses);
+      showThankyou();
+    } catch {
+      alert('送信に失敗しました。もう一度お試しください。');
+      btn.textContent = '回答を送信する →';
+      btn.disabled = false;
+    }
+  });
+
+  function showThankyou() {
+    document.getElementById('surveyForm').style.display = 'none';
+    document.getElementById('thankyou').style.display = 'block';
+  }
+
+  // ===== 回答一覧（URLに ?results を付けてアクセス） =====
+  if (location.search.includes('results')) {
+    document.querySelector('.card-header h1').textContent = '📋 回答一覧';
+    document.querySelector('.card-header p').textContent = '読み込み中...';
+    document.getElementById('surveyForm').style.display = 'none';
+
+    const list = document.createElement('div');
+    document.querySelector('.card').appendChild(list);
+
+    getResponses().then(responses => {
+      document.querySelector('.card-header p').textContent = `${responses.length}件の回答`;
+
+      if (responses.length === 0) {
+        list.innerHTML = '<p style="text-align:center;color:#718096;padding:24px">まだ回答がありません</p>';
+      } else {
+        list.innerHTML = responses.map((r, i) => `
+          <div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:12px">
+            <div style="font-weight:700;margin-bottom:6px">${i+1}. ${r.name}</div>
+            <div style="font-size:13px;color:#4a5568;line-height:1.8">
+              参加: <b>${r.attend}</b>　曜日: <b>${r.daytype}</b><br>
+              空き日程: <b>${r.available_dates || 'なし'}</b><br>
+              <span style="color:#a0aec0;font-size:12px">${r.submitted_at}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }).catch(() => {
+      list.innerHTML = '<p style="text-align:center;color:#e53e3e;padding:24px">データの取得に失敗しました</p>';
+    });
+  }
+</script>
+
+</body>
+</html>
