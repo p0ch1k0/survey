@@ -568,34 +568,115 @@
     document.getElementById('thankyou').style.display = 'block';
   }
 
-  // ===== 回答一覧（URLに ?results を付けてアクセス） =====
+  // ===== 回答まとめ（URLに ?results を付けてアクセス） =====
   if (location.search.includes('results')) {
-    document.querySelector('.card-header h1').textContent = '📋 回答一覧';
+    document.querySelector('.card-header h1').textContent = '📊 回答まとめ';
     document.querySelector('.card-header p').textContent = '読み込み中...';
     document.getElementById('surveyForm').style.display = 'none';
 
-    const list = document.createElement('div');
-    document.querySelector('.card').appendChild(list);
+    const container = document.createElement('div');
+    document.querySelector('.card').appendChild(container);
 
     getResponses().then(responses => {
       document.querySelector('.card-header p').textContent = `${responses.length}件の回答`;
 
       if (responses.length === 0) {
-        list.innerHTML = '<p style="text-align:center;color:#718096;padding:24px">まだ回答がありません</p>';
-      } else {
-        list.innerHTML = responses.map((r, i) => `
-          <div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:12px">
-            <div style="font-weight:700;margin-bottom:6px">${i+1}. ${r.name}</div>
-            <div style="font-size:13px;color:#4a5568;line-height:1.8">
-              参加: <b>${r.attend}</b>　曜日: <b>${r.daytype}</b><br>
-              空き日程: <b>${r.available_dates || 'なし'}</b><br>
-              <span style="color:#a0aec0;font-size:12px">${r.submitted_at}</span>
+        container.innerHTML = '<p style="text-align:center;color:#718096;padding:24px">まだ回答がありません</p>';
+        return;
+      }
+
+      // 集計
+      const attendYes = responses.filter(r => r.attend === '参加する');
+      const attendNo  = responses.filter(r => r.attend === '参加しない');
+      const dayCount  = { '平日': 0, '土日': 0, 'いつでも': 0 };
+      const dateCount = {};
+
+      responses.forEach(r => {
+        if (dayCount[r.daytype] !== undefined) dayCount[r.daytype]++;
+        if (r.available_dates) {
+          r.available_dates.split(',').map(d => d.trim()).filter(Boolean).forEach(d => {
+            dateCount[d] = (dateCount[d] || []);
+            dateCount[d].push(r.name);
+          });
+        }
+      });
+
+      // 日付を人数順にソート
+      const sortedDates = Object.entries(dateCount).sort((a, b) => b[1].length - a[1].length);
+
+      container.innerHTML = `
+        <!-- 参加人数 -->
+        <div style="margin-bottom:24px">
+          <div style="font-weight:700;color:#2d3748;margin-bottom:10px">✅ 参加 / 不参加</div>
+          <div style="display:flex;gap:10px">
+            <div style="flex:1;background:#f0fff4;border:2px solid #9ae6b4;border-radius:12px;padding:16px;text-align:center">
+              <div style="font-size:28px;font-weight:700;color:#276749">${attendYes.length}</div>
+              <div style="font-size:12px;color:#276749;margin-top:2px">参加する</div>
+              <div style="font-size:11px;color:#68d391;margin-top:6px">${attendYes.map(r=>r.name).join('・') || '—'}</div>
+            </div>
+            <div style="flex:1;background:#fff5f5;border:2px solid #feb2b2;border-radius:12px;padding:16px;text-align:center">
+              <div style="font-size:28px;font-weight:700;color:#c53030">${attendNo.length}</div>
+              <div style="font-size:12px;color:#c53030;margin-top:2px">参加しない</div>
+              <div style="font-size:11px;color:#fc8181;margin-top:6px">${attendNo.map(r=>r.name).join('・') || '—'}</div>
             </div>
           </div>
-        `).join('');
-      }
+        </div>
+
+        <!-- 曜日希望 -->
+        <div style="margin-bottom:24px">
+          <div style="font-weight:700;color:#2d3748;margin-bottom:10px">📅 希望の曜日</div>
+          <div style="display:flex;gap:8px">
+            ${['平日','土日','いつでも'].map(d => `
+              <div style="flex:1;background:#f7fafc;border:2px solid ${dayCount[d]>0?'#667eea':'#e2e8f0'};border-radius:10px;padding:12px;text-align:center">
+                <div style="font-size:22px;font-weight:700;color:#667eea">${dayCount[d]}</div>
+                <div style="font-size:12px;color:#718096">${d}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 日程ランキング -->
+        <div style="margin-bottom:24px">
+          <div style="font-weight:700;color:#2d3748;margin-bottom:10px">🗓️ 参加できる日（多い順）</div>
+          ${sortedDates.length === 0
+            ? '<p style="color:#a0aec0;font-size:13px">日程の回答なし</p>'
+            : sortedDates.map(([date, names]) => {
+                const [y,m,d] = date.split('-');
+                const dow = ['日','月','火','水','木','金','土'][new Date(date).getDay()];
+                const isWeekend = new Date(date).getDay() === 0 || new Date(date).getDay() === 6;
+                const barW = Math.round((names.length / responses.length) * 100);
+                return `
+                  <div style="margin-bottom:10px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                      <span style="font-size:14px;font-weight:600;color:${isWeekend?'#e53e3e':'#2d3748'}">${m}/${d}（${dow}）</span>
+                      <span style="font-size:13px;color:#667eea;font-weight:700">${names.length}人</span>
+                    </div>
+                    <div style="background:#e2e8f0;border-radius:99px;height:8px;margin-bottom:4px">
+                      <div style="background:linear-gradient(90deg,#667eea,#764ba2);width:${barW}%;height:8px;border-radius:99px"></div>
+                    </div>
+                    <div style="font-size:11px;color:#a0aec0">${names.join('・')}</div>
+                  </div>
+                `;
+              }).join('')
+          }
+        </div>
+
+        <!-- 個別回答 -->
+        <div style="margin-bottom:8px">
+          <div style="font-weight:700;color:#2d3748;margin-bottom:10px">👤 個別回答</div>
+          ${responses.map((r,i) => `
+            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:8px">
+              <div style="font-weight:700;margin-bottom:4px">${i+1}. ${r.name}</div>
+              <div style="font-size:12px;color:#4a5568;line-height:1.8">
+                参加: <b>${r.attend}</b>　曜日: <b>${r.daytype}</b><br>
+                空き: <b>${r.available_dates || 'なし'}</b>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
     }).catch(() => {
-      list.innerHTML = '<p style="text-align:center;color:#e53e3e;padding:24px">データの取得に失敗しました</p>';
+      container.innerHTML = '<p style="text-align:center;color:#e53e3e;padding:24px">データの取得に失敗しました</p>';
     });
   }
 </script>
